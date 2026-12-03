@@ -294,10 +294,14 @@ export function BranchesProvider({
     if (pending) return;
     if (t.kind === "local") {
       if (!t.branch.isHead) {
+        // Clear first so the new current branch shows its checked-out tint, not the selection colour.
+        selection.clear();
         void actions.run({ action: "checkout", name: t.branch.name }).then(report);
       }
     } else {
       const { remote, name } = t.branch;
+      // Clear first so the new current branch shows its checked-out tint, not the selection colour.
+      selection.clear();
       void actions.run({ action: "checkoutRemote", remote, name }).then(report);
     }
   };
