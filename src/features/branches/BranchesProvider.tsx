@@ -292,16 +292,13 @@ export function BranchesProvider({
 
   const activate = (t: BranchTarget) => {
     if (pending) return;
+    if (t.kind === "local" && t.branch.isHead) return;
+    // Clear first so the new current branch shows its checked-out tint, not the selection colour.
+    selection.clear();
     if (t.kind === "local") {
-      if (!t.branch.isHead) {
-        // Clear first so the new current branch shows its checked-out tint, not the selection colour.
-        selection.clear();
-        void actions.run({ action: "checkout", name: t.branch.name }).then(report);
-      }
+      void actions.run({ action: "checkout", name: t.branch.name }).then(report);
     } else {
       const { remote, name } = t.branch;
-      // Clear first so the new current branch shows its checked-out tint, not the selection colour.
-      selection.clear();
       void actions.run({ action: "checkoutRemote", remote, name }).then(report);
     }
   };
