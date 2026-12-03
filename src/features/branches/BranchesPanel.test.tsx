@@ -3140,6 +3140,50 @@ describe("BranchesPanel selection", () => {
   });
 });
 
+// Contract: starting a checkout drops the row selection so the new current branch shows its own tint.
+describe("BranchesPanel checkout clears the selection", () => {
+  const pressedRows = () => document.querySelectorAll('[aria-pressed="true"]');
+
+  it("should clear the selection when a local branch is double-clicked", async () => {
+    const { user } = await renderPanel();
+    await user.click(localRow("main"));
+    await user.dblClick(localRow("feature"));
+    expect(checkoutBranch).toHaveBeenCalledExactlyOnceWith(1, "feature");
+    expect(pressedRows()).toHaveLength(0);
+  });
+
+  it("should clear the selection when a remote branch is double-clicked", async () => {
+    const { user } = await renderPanel();
+    await user.dblClick(remoteRow("origin", "other"));
+    expect(checkoutRemoteBranch).toHaveBeenCalledExactlyOnceWith(1, "origin", "other");
+    expect(pressedRows()).toHaveLength(0);
+  });
+
+  it("should clear the selection when Checkout is chosen from the menu", async () => {
+    const { user } = await renderPanel();
+    await user.click(localRow("feature"));
+    rightClick(localRow("feature"));
+    await user.click(menuItem("Checkout"));
+    expect(checkoutBranch).toHaveBeenCalledExactlyOnceWith(1, "feature");
+    expect(pressedRows()).toHaveLength(0);
+  });
+
+  it("should keep the selection when the current branch is double-clicked", async () => {
+    const { user } = await renderPanel();
+    await user.dblClick(localRow("main"));
+    expect(checkoutBranch).not.toHaveBeenCalled();
+    expect(localRow("main")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("should clear the selection when the checkout fails", async () => {
+    vi.mocked(checkoutBranch).mockRejectedValue(checkoutFailed);
+    const { user } = await renderPanel();
+    await user.dblClick(localRow("feature"));
+    expect(await oneToast()).toMatchObject({ text: checkoutFailed.message, variant: "error" });
+    expect(pressedRows()).toHaveLength(0);
+  });
+});
+
 describe("BranchesPanel batch delete", () => {
   const three = () =>
     list({
