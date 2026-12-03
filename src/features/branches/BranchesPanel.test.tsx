@@ -3182,6 +3182,24 @@ describe("BranchesPanel checkout clears the selection", () => {
     expect(await oneToast()).toMatchObject({ text: checkoutFailed.message, variant: "error" });
     expect(pressedRows()).toHaveLength(0);
   });
+
+  it("should keep the selection when a checkout is attempted while an action is pending", async () => {
+    vi.mocked(checkoutBranch).mockReturnValue(new Promise(() => {}));
+    const { user } = await renderPanel();
+    await user.dblClick(localRow("feature"));
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "Local branches" })).toHaveAttribute(
+        "aria-busy",
+        "true",
+      ),
+    );
+    await user.click(remoteRow("origin", "other"));
+    expect(remoteRow("origin", "other")).toHaveAttribute("aria-pressed", "true");
+    await user.dblClick(remoteRow("origin", "other"));
+    expect(checkoutRemoteBranch).not.toHaveBeenCalled();
+    expect(checkoutBranch).toHaveBeenCalledOnce();
+    expect(remoteRow("origin", "other")).toHaveAttribute("aria-pressed", "true");
+  });
 });
 
 describe("BranchesPanel batch delete", () => {
