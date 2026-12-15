@@ -4,6 +4,8 @@ Release notes for Git Real, newest first. Each `## X.Y.Z` section is the body of
 
 ## 0.3.0
 
+Find in diff, multi-select branches, automatic fetch and auto-stash on checkout, with notices moved into toasts and a round of conflict, layout and Windows fixes.
+
 - **Find in diff**: Ctrl/Cmd+F in the diff pane opens a find bar with a hit counter, previous/next, whole-word and match-case toggles; it searches every line of the diff, both sides in split view; a selection on one line seeds the query.
 - **Word highlighting**: two changed words with a single space between them are highlighted as one change, space included, instead of two.
 - **Multi-select branches**: click, Ctrl/Cmd-click and Shift-click select rows in Local and Remote; right-click a selected row and Delete acts on the whole selection with one confirmation. Local deletes run as one operation (unmerged ones are offered a single force-delete), remote deletes as one push with at most one sign-in.
@@ -15,8 +17,12 @@ Release notes for Git Real, newest first. Each `## X.Y.Z` section is the body of
 - **Tag folders**: tags are grouped into collapsible folders by their slash path, every folder open by default, the same as branches.
 - **Fixed**: a left-column section's header stays in place while its list scrolls beneath it.
 - **Change ruler**: a strip beside the diff's scrollbar marks every change block (green added, red removed, amber modified) across the diff; click a mark to jump to it.
+- **Modify/delete conflicts**: a file deleted on one side and modified on the other opens with a notice saying which side did what and two buttons, Keep file and Delete file, instead of an empty "All conflicts resolved" editor. Rename/delete conflicts get the same view.
 - **Left-column resizing**: a section dragged to a height stays there instead of handing most of the drag back to another remembered section; a remembered height no longer clips a neighbour to show blank space; any open section can be pulled open past its content.
 - **Fixed**: dragging the diff's scrollbar thumb on Windows scrolls as far as the thumb is moved; the scroll range no longer shifts under the drag.
+- **Fixed (Windows)**: drag and drop works: reordering repository tabs, dragging a branch onto another to merge, and reordering interactive-rebase steps.
+- **Fixed**: linked worktrees no longer appear in the Recent repositories list, and ones already stored are removed.
+- **Fixed**: a word highlight that crosses a syntax-colour boundary is drawn as one block instead of notched pieces.
 - **Fixed**: checking out a branch by double-click, Enter or from its menu clears the row selection, so the new current branch shows the checked-out highlight instead of the selection colour.
 
 ## 0.2.0
