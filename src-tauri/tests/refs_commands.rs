@@ -762,7 +762,7 @@ fn remote_branch_commands_reject_a_remote_whose_name_starts_with_a_dash() {
         &reg,
         id,
         "-x",
-        &[head.clone()],
+        std::slice::from_ref(&head),
         NetworkAuth::Accounts(common::empty_store()),
     )
     .unwrap_err();
