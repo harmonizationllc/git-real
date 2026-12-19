@@ -5,6 +5,7 @@ import {
   checkoutBranch,
   checkoutRemoteBranch,
   createBranch,
+  createTag,
   deleteBranches,
   deleteRemoteBranches,
   listBranches,
@@ -34,6 +35,7 @@ import { useWorkspace } from "../../lib/store/workspace";
 import { authError, networkError } from "../../test/remoteFixtures";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { linkedWorktree } from "../../test/worktreeFixtures";
+import { shortOid } from "../graph/model/layout";
 import { IN_PROGRESS_TITLE } from "../merge/operationCopy";
 import { useCanFastForward } from "../merge/useCanFastForward";
 import { useIntegrationActions } from "../merge/useIntegrationActions";
@@ -49,6 +51,7 @@ vi.mock(import("../../lib/ipc"), async (importOriginal) => ({
   ...(await importOriginal()),
   listBranches: vi.fn(),
   createBranch: vi.fn(),
+  createTag: vi.fn(),
   renameBranch: vi.fn(),
   setBranchUpstream: vi.fn(),
   deleteBranches: vi.fn(),
@@ -143,6 +146,7 @@ beforeEach(() => {
   vi.mocked(listBranches).mockResolvedValue(list());
   vi.mocked(createBranch).mockResolvedValue({ branch: localBranch("topic"), autoStash: null });
   vi.mocked(renameBranch).mockResolvedValue(undefined);
+  vi.mocked(createTag).mockResolvedValue(undefined);
   vi.mocked(setBranchUpstream).mockResolvedValue(undefined);
   vi.mocked(deleteBranches).mockImplementation(async (_id, names) =>
     names.map((name) => ({ name, status: { kind: "deleted" } })),
@@ -382,6 +386,7 @@ describe("BranchesPanel context menu", () => {
       "Rebase main onto feature",
       "Rebase main onto feature interactively…",
       "Create branch here…",
+      "Create tag here…",
       "Create worktree…",
       "Rename…",
       "Set upstream…",
@@ -426,6 +431,7 @@ describe("BranchesPanel context menu", () => {
     expect(itemLabels()).toEqual([
       "Checkout",
       "Create worktree…",
+      "Create tag here…",
       "Merge origin/other into main",
       "Fast-forward main to origin/other",
       "Rebase main onto origin/other",
@@ -1397,6 +1403,7 @@ describe("BranchesPanel busy state after failure", () => {
     expect(items.map((i) => i.textContent)).toEqual([
       "Checkout",
       "Create worktree…",
+      "Create tag here…",
       "Merge origin/other into main",
       "Fast-forward main to origin/other",
       "Rebase main onto origin/other",
@@ -3417,5 +3424,146 @@ describe("BranchesPanel batch delete", () => {
       details: "remote: permission denied",
     });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("create tag from a branch", () => {
+  const FEATURE = oid("c");
+  const FEATURE2 = oid("d");
+  const MAIN = oid("a");
+  const ORIGIN_MAIN = oid("e");
+  const TAG_ITEM = "Create tag here…";
+  const tagList = () =>
+    list({
+      local: [
+        { ...localBranch("main", true), oid: MAIN },
+        { ...localBranch("feature"), oid: FEATURE },
+        { ...localBranch("feature2"), oid: FEATURE2 },
+      ],
+      remotes: [
+        {
+          remote: "origin",
+          branches: [
+            { remote: "origin", name: "main", oid: ORIGIN_MAIN },
+            { remote: "origin", name: "other", oid: oid("b") },
+          ],
+        },
+      ],
+    });
+  const tagItem = () => screen.queryByRole("menuitem", { name: TAG_ITEM });
+  const titleOf = (full: string) => `Create tag on ${shortOid(full)}`;
+  const nameField = (dialog: HTMLElement) => within(dialog).getByRole("textbox", { name: "Name" });
+
+  it("should open the create-tag dialog on a local branch's tip", async () => {
+    const { user } = await renderPanel(tagList());
+    rightClick(localRow("feature"));
+    await user.click(menuItem(TAG_ITEM));
+    expect(await dialogNamed(titleOf(FEATURE))).toBeInTheDocument();
+  });
+
+  it("should open the create-tag dialog on a remote branch's tip", async () => {
+    const { user } = await renderPanel(tagList());
+    rightClick(remoteRow("origin", "main"));
+    await user.click(menuItem(TAG_ITEM));
+    expect(await dialogNamed(titleOf(ORIGIN_MAIN))).toBeInTheDocument();
+  });
+
+  it("should create the tag on the branch's tip", async () => {
+    const { user } = await renderPanel(tagList());
+    rightClick(localRow("feature"));
+    await user.click(menuItem(TAG_ITEM));
+    const dialog = await dialogNamed(titleOf(FEATURE));
+    await user.type(nameField(dialog), "v1");
+    await user.click(within(dialog).getByRole("checkbox", { name: "Annotated" }));
+    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(createTag).toHaveBeenCalledExactlyOnceWith(1, "v1", FEATURE, null));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("should offer Create tag here… enabled on the current branch", async () => {
+    await renderPanel(tagList());
+    rightClick(localRow("main"));
+    expect(menuItem(TAG_ITEM)).toBeEnabled();
+  });
+
+  it("should disable Create tag here… while a branch action is pending", async () => {
+    vi.mocked(checkoutBranch).mockReturnValue(new Promise(() => {}));
+    const { user } = await renderPanel(tagList());
+    await user.dblClick(localRow("feature"));
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "Local branches" })).toHaveAttribute(
+        "aria-busy",
+        "true",
+      ),
+    );
+    rightClick(localRow("feature"));
+    expect(menuItem(TAG_ITEM)).toBeDisabled();
+  });
+
+  it("should hide Create tag here… when the right-clicked row is one of several selected", async () => {
+    const { user } = await renderPanel(tagList());
+    await user.click(localRow("feature"));
+    await user.keyboard("{Control>}");
+    await user.click(localRow("feature2"));
+    await user.keyboard("{/Control}");
+    rightClick(localRow("feature"));
+    expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(0);
+    expect(tagItem()).toBeNull();
+  });
+
+  it("should hide Create tag here… when the selection spans Local and a remote", async () => {
+    const { user } = await renderPanel(tagList());
+    await user.click(localRow("feature"));
+    await user.keyboard("{Control>}");
+    await user.click(remoteRow("origin", "main"));
+    await user.keyboard("{/Control}");
+    rightClick(localRow("feature"));
+    expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(0);
+    expect(tagItem()).toBeNull();
+    rightClick(remoteRow("origin", "main"));
+    expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(0);
+    expect(tagItem()).toBeNull();
+  });
+
+  it("should offer Create tag here… when only the right-clicked row is selected", async () => {
+    const { user } = await renderPanel(tagList());
+    await user.click(localRow("feature"));
+    rightClick(localRow("feature"));
+    expect(menuItem(TAG_ITEM)).toBeInTheDocument();
+  });
+
+  // Right-clicking never changes the selection, so main stays outside the two-row selection.
+  it("should offer Create tag here… on an unselected row while others are selected", async () => {
+    const { user } = await renderPanel(tagList());
+    await user.click(localRow("feature"));
+    await user.keyboard("{Control>}");
+    await user.click(localRow("feature2"));
+    await user.keyboard("{/Control}");
+    rightClick(localRow("main"));
+    await user.click(menuItem(TAG_ITEM));
+    expect(await dialogNamed(titleOf(MAIN))).toBeInTheDocument();
+  });
+
+  it("should not offer Create tag here… in the drop menu", async () => {
+    await renderPanel(tagList());
+    pickUp(localRow("feature"));
+    hover(localRow("main"));
+    dropOn(localRow("main"));
+    expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(0);
+    expect(tagItem()).toBeNull();
+  });
+
+  it("should close the create-tag dialog on cancel without creating a tag", async () => {
+    const { user } = await renderPanel(tagList());
+    rightClick(localRow("feature"));
+    await user.click(menuItem(TAG_ITEM));
+    const dialog = await dialogNamed(titleOf(FEATURE));
+    await user.type(nameField(dialog), "v1");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(createTag).not.toHaveBeenCalled();
+    rightClick(localRow("feature"));
+    await user.click(menuItem(TAG_ITEM));
+    expect(nameField(await dialogNamed(titleOf(FEATURE)))).toHaveValue("");
   });
 });
