@@ -2366,6 +2366,15 @@ describe("BranchesPanel focus fallback", () => {
     expect(screen.getByRole("region", { name: "Local branches" })).toHaveFocus();
   });
 
+  it("should focus the Branches region when the create-tag dialog is cancelled", async () => {
+    const { user } = await renderPanel();
+    rightClick(localRow("feature"));
+    await user.click(menuItem("Create tag here…"));
+    const dialog = await dialogNamed(`Create tag on ${shortOid(oid("a"))}`);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("region", { name: "Local branches" })).toHaveFocus();
+  });
+
   it("should mark the Branches region as a programmatic focus target", async () => {
     await renderPanel();
     const target = screen.getByRole("region", { name: "Local branches" });
