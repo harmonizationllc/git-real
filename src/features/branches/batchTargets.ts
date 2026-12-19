@@ -1,7 +1,7 @@
 import type { BranchList, LocalBranch } from "../../lib/ipc";
 import type { BranchTarget } from "./BranchRow";
 
-const keyOf = (t: BranchTarget): string =>
+export const keyOf = (t: BranchTarget): string =>
   t.kind === "local" ? `local:${t.branch.name}` : `${t.branch.remote}/${t.branch.name}`;
 const groupOf = (t: BranchTarget): string => (t.kind === "local" ? "local" : t.branch.remote);
 
