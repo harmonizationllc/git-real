@@ -1472,7 +1472,7 @@ describe("BranchesPanel integration menu items", () => {
   it("should name the remote branch with its remote on a remote row", async () => {
     await renderPanel();
     rightClick(remoteRow("origin", "other"));
-    expect(itemLabels().slice(2, 5)).toEqual([
+    expect(itemLabels().slice(3, 6)).toEqual([
       "Merge origin/other into main",
       "Fast-forward main to origin/other",
       "Rebase main onto origin/other",
@@ -1867,7 +1867,7 @@ describe("BranchesPanel integration gaps", () => {
     await renderPanel();
     rightClick(remoteRow("origin", "other"));
     const items = screen.getAllByRole("menuitem");
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(8);
     for (const item of items) expect(item).toBeDisabled();
   });
 
