@@ -1487,7 +1487,7 @@ dependencies = [
 
 [[package]]
 name = "git-real"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "dunce",
  "git-real-core",

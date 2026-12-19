@@ -35,9 +35,10 @@ import { useLoadFailureToast } from "../remotes/useLoadFailureToast";
 import { useNetworkAction } from "../remotes/useNetworkAction";
 import { useRemoteActions } from "../remotes/useRemoteActions";
 import { useOpenRepo } from "../repo/useOpenRepo";
+import { CreateTagDialog } from "../tags/CreateTagDialog";
 import { BranchRow, branchId, type BranchDrag, type BranchTarget } from "./BranchRow";
 import styles from "./BranchesPanel.module.css";
-import { batchTargets, deletableLocal } from "./batchTargets";
+import { batchTargets, deletableLocal, keyOf } from "./batchTargets";
 import { filterBranches, isFiltering } from "./branchFilter";
 import {
   deleteMenuLabel,
@@ -128,7 +129,8 @@ type Dialog =
   | { kind: "deleteRemote"; remote: string; names: string[] }
   | { kind: "removeRemote"; name: string }
   | { kind: "rebase"; base: string }
-  | { kind: "worktree"; initial: WorktreeBranch };
+  | { kind: "worktree"; initial: WorktreeBranch }
+  | { kind: "createTag"; oid: string };
 
 type CreateDialog = Extract<Dialog, { kind: "create" }>;
 
@@ -465,6 +467,18 @@ export function BranchesProvider({
     const elsewhere = target.kind === "local" ? target.branch.worktree : (twin?.worktree ?? null);
     const lockedTitle =
       elsewhere === null ? undefined : `Checked out in worktree ${folderName(elsewhere)}`;
+    // A tag targets one commit: with several rows selected, "here" would be ambiguous.
+    const multi = selection.selected.size > 1 && selection.selected.has(keyOf(target));
+    const createTag: MenuItem[] = multi
+      ? []
+      : [
+          {
+            id: "createTag",
+            label: "Create tag here…",
+            disabled: pending,
+            onSelect: () => openDialog({ kind: "createTag", oid: target.branch.oid }),
+          },
+        ];
     const checkout: MenuItem = {
       id: "checkout",
       label: "Checkout",
@@ -498,6 +512,7 @@ export function BranchesProvider({
                   : { kind: "existing", name },
             }),
         },
+        ...createTag,
         ...rebaseItems(target, list.head),
         {
           id: "deleteRemote",
@@ -524,6 +539,7 @@ export function BranchesProvider({
         disabled: pending,
         onSelect: () => openDialog(createDialog(`New branch from ${name}`, name)),
       },
+      ...createTag,
       {
         id: "worktree",
         label: "Create worktree…",
@@ -661,6 +677,15 @@ export function BranchesProvider({
             pending={actions.pending}
             onConfirm={(name) => void confirmCreate(dialog, name)}
             onCancel={closeDialog}
+            fallbackFocus={rootRef}
+          />
+        )}
+        {dialog?.kind === "createTag" && (
+          <CreateTagDialog
+            repoId={repoId}
+            oid={dialog.oid}
+            open
+            onClose={closeDialog}
             fallbackFocus={rootRef}
           />
         )}

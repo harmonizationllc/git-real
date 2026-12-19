@@ -2,6 +2,10 @@
 
 Release notes for Git Real, newest first. Each `## X.Y.Z` section is the body of the GitHub release with the same tag; the Release workflow refuses a tag whose section is missing or empty. Keep each paragraph and bullet on one line: GitHub renders a newline inside a release body as a line break.
 
+## 0.3.1
+
+- **Create tag from a branch**: right-click a local or remote branch and choose Create tag here… to tag its latest commit. The item is hidden while several branches are selected.
+
 ## 0.3.0
 
 Find in diff, multi-select branches, automatic fetch and auto-stash on checkout, with notices moved into toasts and a round of conflict, layout and Windows fixes.
