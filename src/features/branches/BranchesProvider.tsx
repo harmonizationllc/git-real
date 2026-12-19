@@ -467,7 +467,7 @@ export function BranchesProvider({
     const elsewhere = target.kind === "local" ? target.branch.worktree : (twin?.worktree ?? null);
     const lockedTitle =
       elsewhere === null ? undefined : `Checked out in worktree ${folderName(elsewhere)}`;
-    // One tag per commit: with several rows selected, "here" would be ambiguous.
+    // A tag targets one commit: with several rows selected, "here" would be ambiguous.
     const multi = selection.selected.size > 1 && selection.selected.has(keyOf(target));
     const createTag: MenuItem[] = multi
       ? []
