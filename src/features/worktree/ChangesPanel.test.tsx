@@ -678,7 +678,7 @@ describe("ChangesPanel context menu", () => {
 // Contract: Discard all… discards every unstaged row behind the confirm dialog.
 describe("ChangesPanel discard all", () => {
   it("offers Discard all… once, before Stage all", async () => {
-    await renderPanel(unstaged("a.txt"), staged("s.txt"));
+    await renderPanel(unstaged("a.txt"), staged("s.txt"), conflict("c.txt"));
     expect(screen.getAllByRole("button", { name: "Discard all…" })).toHaveLength(1);
     const all = btn("Discard all…");
     expect(all.nextElementSibling).toBe(btn("Stage all"));
