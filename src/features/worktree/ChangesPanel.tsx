@@ -303,7 +303,7 @@ export function ChangesPanel({ repoId }: ChangesPanelProps) {
       );
     const [label, run] =
       section === "staged" ? ["Unstage all", actions.unstageAll] : ["Stage all", actions.stageAll];
-    return (
+    const bulk = (
       <button
         type="button"
         data-variant="ghost"
@@ -313,6 +313,21 @@ export function ChangesPanel({ repoId }: ChangesPanelProps) {
       >
         {label}
       </button>
+    );
+    if (section !== "unstaged") return bulk;
+    return (
+      <>
+        <button
+          type="button"
+          data-variant="danger"
+          data-size="sm"
+          disabled={pending || rows.unstaged.length === 0}
+          onClick={() => setConfirm(discardCopy(rows.unstaged))}
+        >
+          Discard all…
+        </button>
+        {bulk}
+      </>
     );
   };
 

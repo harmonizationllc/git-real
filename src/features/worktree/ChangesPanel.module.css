@@ -45,10 +45,20 @@
   padding-right: 6px;
 }
 
-/* Type comes from the shared gr-section-heading class. */
+/* Header buttons keep their width and one line when the sidebar is narrow. */
+.sectionHeader > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Type comes from the shared gr-section-heading class. The heading truncates on one line
+   so the band keeps its height when the buttons take space. */
 .heading {
   flex: 1;
   min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .list {
