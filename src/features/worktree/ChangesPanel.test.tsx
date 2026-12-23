@@ -315,7 +315,9 @@ describe("ChangesPanel buttons", () => {
   it("should offer Discard only on unstaged rows", async () => {
     await renderPanel(staged("s.txt"), unstaged("u.txt"), conflict("c.txt"));
     expect(
-      screen.getAllByRole("button", { name: /^Discard / }).map((b) => b.getAttribute("aria-label")),
+      screen
+        .getAllByRole("button", { name: /^Discard (?!all…)/ })
+        .map((b) => b.getAttribute("aria-label")),
     ).toEqual(["Discard u.txt"]);
   });
 
@@ -670,6 +672,76 @@ describe("ChangesPanel context menu", () => {
     const target = screen.getByRole("region", { name: "Changes" });
     expect(target).toHaveAttribute("data-focus-target");
     expect(target).toHaveAttribute("tabindex", "-1");
+  });
+});
+
+// Contract: Discard all… discards every unstaged row behind the confirm dialog.
+describe("ChangesPanel discard all", () => {
+  it("offers Discard all… once, before Stage all", async () => {
+    await renderPanel(unstaged("a.txt"), staged("s.txt"));
+    expect(screen.getAllByRole("button", { name: "Discard all…" })).toHaveLength(1);
+    const all = btn("Discard all…");
+    expect(all.nextElementSibling).toBe(btn("Stage all"));
+    expect(all).toHaveAttribute("data-variant", "danger");
+  });
+
+  it("is disabled while the unstaged pane is empty", async () => {
+    await renderPanel(staged("s.txt"));
+    expect(btn("Discard all…")).toBeDisabled();
+  });
+
+  it("is disabled while an action is pending", async () => {
+    const d = deferred();
+    vi.mocked(stageAll).mockReturnValue(d.promise);
+    const { user } = await renderPanel(unstaged("a.txt"));
+    await user.click(btn("Stage all"));
+    expect(btn("Discard all…")).toBeDisabled();
+    d.resolve();
+  });
+
+  it("uses the single-file copy for one unstaged row", async () => {
+    const { user } = await renderPanel(unstaged("a.txt"));
+    await user.click(btn("Discard all…"));
+    expect(
+      await screen.findByRole("dialog", { name: "Discard changes to a.txt?" }),
+    ).toBeInTheDocument();
+    expect(discardPaths).not.toHaveBeenCalled();
+  });
+
+  it("warns about untracked files when several rows include one", async () => {
+    const { user } = await renderPanel(unstaged("a.txt"), unstaged("new.txt", "untracked"));
+    await user.click(btn("Discard all…"));
+    expect(
+      await screen.findByRole("dialog", { name: "Discard changes to 2 files?" }),
+    ).toHaveAccessibleDescription("Untracked files will be deleted. This cannot be undone.");
+  });
+
+  it("discards every unstaged path, both sides of a rename, on confirm", async () => {
+    const { user } = await renderPanel(
+      unstaged("a.txt"),
+      entry({ path: "new.txt", oldPath: "old.txt", worktree: "renamed" }),
+      staged("s.txt"),
+    );
+    await user.click(btn("Discard all…"));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    expect(discardPaths).toHaveBeenCalledExactlyOnceWith(1, ["a.txt", "new.txt", "old.txt"]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("targets every unstaged row even when only one is selected", async () => {
+    const { user } = await renderPanel(unstaged("a.txt"), unstaged("b.txt"));
+    await user.click(screen.getByText("a.txt"));
+    await user.click(btn("Discard all…"));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    expect(discardPaths).toHaveBeenCalledExactlyOnceWith(1, ["a.txt", "b.txt"]);
+  });
+
+  it("does nothing when cancelled", async () => {
+    const { user } = await renderPanel(unstaged("a.txt"), unstaged("b.txt"));
+    await user.click(btn("Discard all…"));
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(discardPaths).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
