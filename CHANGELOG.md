@@ -2,6 +2,10 @@
 
 Release notes for Git Real, newest first. Each `## X.Y.Z` section is the body of the GitHub release with the same tag; the Release workflow refuses a tag whose section is missing or empty. Keep each paragraph and bullet on one line: GitHub renders a newline inside a release body as a line break.
 
+## 0.3.2
+
+- **Discard all**: the Unstaged header has a Discard all… button beside Stage all. After a confirmation it restores every unstaged file and deletes untracked ones; staged changes and conflicts are left alone.
+
 ## 0.3.1
 
 - **Create tag from a branch**: right-click a local or remote branch and choose Create tag here… to tag its latest commit. The item is hidden while several branches are selected.
